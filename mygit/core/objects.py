@@ -15,6 +15,7 @@ class Commit:
     author: str
     timestamp: datetime
     parent: str | None = None
+    parent2: str | None = None
 
     def serialize(self) -> bytes:
         lines = [
@@ -23,6 +24,9 @@ class Commit:
 
         if self.parent:
             lines.append(f"parent {self.parent}")
+
+        if self.parent2:
+            lines.append(f"parent {self.parent2}")
 
         lines.extend([
             f"author {self.author}",
@@ -40,20 +44,25 @@ class Commit:
         header, message = text.split("\n\n", 1)
 
         values = {}
+        parents = []
 
         for line in header.splitlines():
             key, value = line.split(" ", 1)
-            values[key] = value
+
+            if key == "parent":
+                parents.append(value)
+            else:
+                values[key] = value
 
         return cls(
             tree=values["tree"],
-            parent=values.get("parent"),
+            parent=parents[0] if len(parents) > 0 else None,
+            parent2=parents[1] if len(parents) > 1 else None,
             author=values["author"],
             timestamp=datetime.fromisoformat(values["timestamp"]),
             message=message.rstrip("\n"),
         )
-
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True)  
 class Tree:
     """Represents a snapshot of files."""
 

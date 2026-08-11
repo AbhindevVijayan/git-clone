@@ -1,3 +1,4 @@
+
 from pathlib import Path
 
 import typer
@@ -33,29 +34,47 @@ def log() -> None:
 
     object_store = ObjectStore(repository.objects_dir)
 
-    while commit_hash:
+    visited: set[str] = set()
+    stack: list[str] = [commit_hash]
+
+    while stack:
+        current_hash = stack.pop()
+
+        if current_hash in visited:
+            continue
+
+        visited.add(current_hash)
+
         try:
-            data = object_store.read(commit_hash)
+            data = object_store.read(current_hash)
             commit = Commit.deserialize(data)
         except FileNotFoundError:
-            typer.echo(f"Commit object not found: {commit_hash}")
+            typer.echo(
+                f"Commit object not found: {current_hash}"
+            )
             raise typer.Exit(code=1)
 
-        typer.echo(f"commit {commit_hash}")
+        typer.echo(f"commit {current_hash}")
         typer.echo(f"Author: {commit.author}")
         typer.echo(f"Date:   {commit.timestamp}")
         typer.echo("")
+
+        if commit.parent2:
+            typer.echo("Merge commit")
+            typer.echo(f"Parent 1: {commit.parent}")
+            typer.echo(f"Parent 2: {commit.parent2}")
+            typer.echo("")
+
         typer.echo(f"    {commit.message}")
         typer.echo("")
 
-        if not commit.parent:
-           break
+        # Push both parents so merge history is traversed.
+        #
+        # Push parent2 first so parent1 is processed first
+        # because the stack is LIFO.
+        if commit.parent2:
+            stack.append(commit.parent2)
 
-        if commit.parent.startswith("ref: "):
-            typer.echo(
-                f"Invalid parent reference in commit {commit_hash}: "
-                f"{commit.parent}"
-            )
-            break
+        if commit.parent:
+            stack.append(commit.parent)
 
-        commit_hash = commit.parent

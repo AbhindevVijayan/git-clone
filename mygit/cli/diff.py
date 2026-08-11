@@ -25,12 +25,27 @@ def diff() -> None:
     for file_path, indexed_hash in indexed_files.items():
         path = repository.root / file_path
 
+        indexed_data = object_store.read(indexed_hash).decode("utf-8")
+
+        # File was deleted
         if not path.exists():
-            typer.echo(f"deleted: {file_path}")
+            old_lines = indexed_data.splitlines(keepends=True)
+
+            typer.echo(f"diff -- {file_path}")
+
+            diff_lines = difflib.unified_diff(
+                old_lines,
+                [],
+                fromfile=f"a/{file_path}",
+                tofile="/dev/null",
+            )
+
+            for line in diff_lines:
+                typer.echo(line, nl=False)
+
             continue
 
         current_data = path.read_text(encoding="utf-8")
-        indexed_data = object_store.read(indexed_hash).decode("utf-8")
 
         if current_data == indexed_data:
             continue
@@ -38,14 +53,14 @@ def diff() -> None:
         old_lines = indexed_data.splitlines(keepends=True)
         new_lines = current_data.splitlines(keepends=True)
 
+        typer.echo(f"diff -- {file_path}")
+
         diff_lines = difflib.unified_diff(
             old_lines,
             new_lines,
             fromfile=f"a/{file_path}",
             tofile=f"b/{file_path}",
         )
-
-        typer.echo(f"diff -- {file_path}")
 
         for line in diff_lines:
             typer.echo(line, nl=False)

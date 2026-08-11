@@ -48,3 +48,23 @@ class Index:
            "",
            encoding="utf-8",
         )
+       
+    def remove(self, file_path: Path) -> None:
+        """Remove a file from the staging index."""
+
+        entries = self.entries()
+
+        if file_path not in entries:
+            return
+
+        del entries[file_path]
+
+        lines = [
+            f"{path}|{object_hash}"
+            for path, object_hash in entries.items()
+        ]
+
+        self.path.write_text(
+            "\n".join(lines) + ("\n" if lines else ""),
+             encoding="utf-8",
+        )

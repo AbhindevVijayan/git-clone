@@ -1,3 +1,4 @@
+
 from pathlib import Path
 
 import typer
@@ -28,14 +29,38 @@ def commit(
         reference_service=reference_service,
     )
 
+    merge_head_file = repository.git_dir / "MERGE_HEAD"
+
     try:
-        commit_hash = service.commit(
-            repository=repository,
-            message=message,
-            author="Abhindev",
-        )
+        if merge_head_file.exists():
+            second_parent = merge_head_file.read_text(
+                encoding="utf-8"
+            ).strip()
+
+            if not second_parent:
+                raise ValueError(
+                    "MERGE_HEAD is empty."
+                )
+
+            commit_hash = service.merge_commit(
+                repository=repository,
+                message=message,
+                author="Abhindev",
+                second_parent=second_parent,
+            )
+
+            merge_head_file.unlink()
+
+        else:
+            commit_hash = service.commit(
+                repository=repository,
+                message=message,
+                author="Abhindev",
+            )
+
     except ValueError as exc:
         typer.echo(str(exc))
         raise typer.Exit(code=1)
 
     typer.echo(f"[{commit_hash}] {message}")
+

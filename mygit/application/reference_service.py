@@ -118,3 +118,23 @@ class ReferenceService:
             branch_file,
             commit_hash,
         )
+        
+    def update_branch(
+        self,
+        repository: Repository,
+        branch_name: str,
+        commit_hash: str,
+    ) -> None:
+        """Move a branch to a commit."""
+
+        branch_file = repository.heads_dir / branch_name
+
+        if not self.branch_exists(repository, branch_name):
+            raise ValueError(
+                f"Branch '{branch_name}' does not exist."
+        )
+
+        self.filesystem.write_text(
+            branch_file,
+            commit_hash,
+        )

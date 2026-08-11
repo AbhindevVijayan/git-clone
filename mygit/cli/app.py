@@ -10,6 +10,8 @@ from mygit.cli.cat_file import cat_file
 from mygit.cli.branch import branch
 from mygit.cli.checkout import checkout
 from mygit.cli.diff import diff
+from mygit.cli.reset import reset
+from mygit.cli.merge import merge
 app = typer.Typer()
 
 
@@ -30,3 +32,5 @@ app.command(name="cat-file")(cat_file)
 app.command(name="branch")(branch)
 app.command(name="checkout")(checkout)
 app.command()(diff)
+app.command()(reset)
+app.command()(merge)
